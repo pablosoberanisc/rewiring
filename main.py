@@ -11,7 +11,7 @@ import config
 class Main:#hereda de la clase object, hay que recordar que en Python todo es un objeto
 
 	def __init__(self):
-		#--------ANILLO------------------
+	#--------ANILLO------------------
 		self.__nodes=config.NODOS_ANILLO # Número de nodos del anillo
 		self.__diametro=20               # Se asume que el radio del anillo es 10 unidades
 		#--------MALLA-------------------
@@ -68,7 +68,7 @@ class Main:#hereda de la clase object, hay que recordar que en Python todo es un
 		return math.acos(dot)
 
 	def distancia_haversine(self, p1, p2):
-		"""Great circle distance usando Haversine. p1, p2 en (x,y,z)."""
+		RADIO = 1
 		lat1 = math.asin(p1[1])
 		lon1 = math.atan2(p1[2], p1[0])
 		lat2 = math.asin(p2[1])
@@ -76,7 +76,7 @@ class Main:#hereda de la clase object, hay que recordar que en Python todo es un
 		dlat = lat2 - lat1
 		dlon = lon2 - lon1
 		a = math.sin(dlat/2)**2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon/2)**2
-		return 2 * math.asin(math.sqrt(a))
+		return RADIO * 2 * math.asin(math.sqrt(a))
 
 	def createSphere(self):
 		n = self.__nodes
