@@ -31,6 +31,9 @@ class Encaminamiento:
     #---MALLA----------------------------------
 
     def distancia(self,node1,node2,main):
+        if main.grafo==7:#esfera: distancia geodesica (Haversine) sobre sphere_points
+            p = main.sphere_points
+            return main.distancia_haversine(p[node1-1],p[node2-1])
         n1 = self.getCoordinates(node1,main)
         n2 = self.getCoordinates(node2,main)
         d = math.sqrt(math.pow(n2[0]-n1[0],2)+math.pow(n2[1]-n1[1],2))
