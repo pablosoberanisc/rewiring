@@ -38,13 +38,13 @@ class Registro:
         self._conteo_anterior = {}
 
     def nodos(self, red, ids):
-        """Escribe las coordenadas de los nodos."""
+        """Escribe las coordenadas de los nodos (x, y; y z si la red es 3D)."""
+        ejes = ["x", "y", "z"][:len(red.coordenadas(ids[0]))]
         with open(self.carpeta / "nodos.csv", "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
-            w.writerow(["nodo", "x", "y"])
+            w.writerow(["nodo"] + ejes)
             for i in ids:
-                x, y = red.coordenadas(i)
-                w.writerow([i, repr(float(x)), repr(float(y))])
+                w.writerow([i] + [repr(float(c)) for c in red.coordenadas(i)])
 
     def ciclo(self, ciclo, modelos, conteos):
         """Registra el estado de los enlaces dinámicos y los mensajes de un ciclo.
