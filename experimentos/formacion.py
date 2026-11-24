@@ -133,6 +133,9 @@ def plan():
                 if ruteo not in ABREVIATURAS:
                     print(f" Algoritmo de ruteo desconocido, saltando: {ruteo}")
                     continue
+                if ruteo == "COMPASS-ROUTING" and not red_obj.ADMITE_COMPASS:
+                    print(f" {red_obj.CLAVE} no admite COMPASS-ROUTING, saltando")
+                    continue
                 # Node2Vec se corre para cada pareja (p, q); las demás exploraciones no usan p ni q
                 if ruteo == "RW-NODE2VEC":
                     variantes = [(p, q, ABREVIATURAS[ruteo] + "p" + str(p).replace(".", "_") + "q" + str(q).replace(".", "_"))
