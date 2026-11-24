@@ -27,6 +27,7 @@ class Red:
 
     CLAVE = None   # Identificador de la red: se usa en configuracion.RED y en parametros.json (p.e. "malla")
     PARAMETROS = ()  # Nombres de los parámetros de configuracion.py que definen la red (p.e. ("ROWS", "COLUMNS"))
+    ADMITE_COMPASS = True   # Compass Routing solo está definido en geometrías planas
 
     def __init__(self, cfg):
         self.cfg = cfg
@@ -121,10 +122,63 @@ class Anillo(Red):
         return (x, y)
 
 
+#---ESFERA---------------------------
+class Esfera(Red):
+    CLAVE = "esfera"
+    PARAMETROS = ("NODOS_ESFERA",)
+    RADIO = 1 #Esfera unitaria
+    K_VECINOS = 4 #Enlaces estaticos
+    ADMITE_COMPASS = False  # Compass no está definido sobre la esfera
+
+    def __init__(self, cfg):
+        super().__init__(cfg)
+        self._puntos = self._fibonacci_sphere(cfg.NODOS_ESFERA)
+
+    def nombre(self):
+        return f"esfera{self.cfg.NODOS_ESFERA}"
+
+    @staticmethod
+    def _fibonacci_sphere(n_nodos):
+        puntos = []
+        phi = math.pi * (3 - math.sqrt(5))   # ángulo dorado
+        for i in range(n_nodos):
+            y = 1 - (i / (n_nodos - 1)) * 2
+            radio = math.sqrt(max(0.0, 1 - y * y))
+            theta = phi * i
+            puntos.append((math.cos(theta) * radio, y, math.sin(theta) * radio))
+        return puntos
+
+    def construir(self):
+        n = self.cfg.NODOS_ESFERA
+        grafo = nx.Graph()
+        grafo.add_nodes_from(range(1, n + 1))
+        for i in range(1, n + 1):
+            distancias = [(self.distancia(i, j), j) for j in range(1, n + 1) if j != i]
+            distancias.sort()
+            for _, j in distancias[:self.K_VECINOS]:
+                grafo.add_edge(i, j)
+        return grafo
+
+    def longitud_maxima(self):
+        return self.RADIO * math.pi   # distancia entre puntos antipodales
+
+    def _calcular_coordenadas(self, nodeId):
+        return self._puntos[nodeId - 1]   # (x, y, z)
+
+    def distancia(self, node1, node2):
+        """Distancia geodésica (Haversine) entre dos nodos."""
+        p1 = self.coordenadas(node1)
+        p2 = self.coordenadas(node2)
+        lat1, lon1 = math.asin(max(-1, min(1, p1[1]))), math.atan2(p1[2], p1[0])
+        lat2, lon2 = math.asin(max(-1, min(1, p2[1]))), math.atan2(p2[2], p2[0])
+        a = (math.sin((lat2 - lat1) / 2) ** 2
+             + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2)
+        return self.RADIO * 2 * math.asin(min(1, math.sqrt(a)))
+
 #---REGISTRO DE REDES------------------
 
 # Agregar aquí las nuevas redes
-REDES = {cls.CLAVE: cls for cls in (Malla, Anillo)}
+REDES = {cls.CLAVE: cls for cls in (Malla, Anillo, Esfera)}
 
 
 def obtener_red(clave, cfg):
