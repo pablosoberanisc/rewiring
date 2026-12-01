@@ -14,6 +14,7 @@ import networkx as nx
 # en el anillo hay cuerdas que miden exactamente el límite (p.e. el nodo opuesto con D/1),
 # y el redondeo de senos y cosenos las deja un poco arriba o abajo según el sistema operativo
 TOLERANCIA_DISTANCIA = 1e-9
+DIRIGIDOS = ("COMPASS-ROUTING", "VORAZ")
 
 class ComplexNetwork(Model):
     """La clase ComplexNetwork desciende de la clase Model e implementa los metodos init() y  
@@ -88,9 +89,9 @@ class ComplexNetwork(Model):
                 new_package=Paquete(self.id,self.paquetesRegreso)
                 nextStep=-1
                 neighborsTodos=self.neighbors+self.vecinosConectadosDinamicos
-                if(self.__algoritmoEncaminamiento=="COMPASS-ROUTING"):
+                if(self.__algoritmoEncaminamiento in DIRIGIDOS):
                     new_package.destino=self.__encaminamiento.generaDestino(self.id,self.__main,neighborsTodos)
-                    nextStep = self.__encaminamiento.Compass_Routing(self.id,neighborsTodos,new_package.destino,self.__main)
+                    nextStep = self._pasoDirigido(self.id,neighborsTodos,new_package.destino,self.__main)
                     #print("soy",self.id,"genero el paquete",self.paquetesRegreso,"que va a dirigido a",new_package.destino,"en el tiempo",(event.time+1.0),"lo mando hacia",nextStep)
                     new_package.ruta.append(self.id)#agrego a la ruta del paquete mi id 
                 elif(self.__algoritmoEncaminamiento in ("RANDOM-WALK","RW-DEGREE","RW-INVERSE","RW-NODE2VEC")):
@@ -131,11 +132,11 @@ class ComplexNetwork(Model):
 
         elif(event.name=="PACKAGE"):
             esRW = self.__algoritmoEncaminamiento in ("RANDOM-WALK","RW-DEGREE","RW-INVERSE","RW-NODE2VEC")
-            if((event.package.distanciaMaxima > 1 and esRW) or (event.package.destino!=self.id and self.__algoritmoEncaminamiento=="COMPASS-ROUTING")):
+            if((event.package.distanciaMaxima > 1 and esRW) or (event.package.destino!=self.id and self.__algoritmoEncaminamiento in DIRIGIDOS)):
                 auxNeighbors=self.neighbors+self.vecinosConectadosDinamicos#Creo una copia de mi lista de vecinos
                 #Solo en COMPASS-ROUTING descarto los vecinos por los que ya pasó el paquete (evita ciclos del ruteo greedy).
                 #Las caminatas aleatorias (RW, RWD, RWI, N2V) sí pueden repetir nodos, lo que permite que el parámetro p de node2vec tenga efecto.
-                if(self.__algoritmoEncaminamiento=="COMPASS-ROUTING"):
+                if(self.__algoritmoEncaminamiento in DIRIGIDOS):
                     for n in event.package.ruta:
                         if n in auxNeighbors:
                             auxNeighbors.remove(n)
@@ -153,8 +154,8 @@ class ComplexNetwork(Model):
                 else:
                     nextStep=-1
                     event.package.ruta.append(self.id)#agrego a la ruta del paquete mi id
-                    if(self.__algoritmoEncaminamiento=="COMPASS-ROUTING"):
-                        nextStep = self.__encaminamiento.Compass_Routing(self.id,auxNeighbors,event.package.destino,self.__main)
+                    if(self.__algoritmoEncaminamiento in DIRIGIDOS):
+                        nextStep = self._pasoDirigido(self.id,auxNeighbors,event.package.destino,self.__main)
                     elif(self.__algoritmoEncaminamiento=="RANDOM-WALK"):
                         nextStep = self.__encaminamiento.Random_Walk(self.id,auxNeighbors)
                         event.package.distanciaMaxima-=1
@@ -227,9 +228,9 @@ class ComplexNetwork(Model):
                     new_package=Paquete(self.id,self.paquetesRegreso)
                     nextStep=-1
                     neighborsTodos=self.neighbors+self.vecinosConectadosDinamicos
-                    if(self.__algoritmoEncaminamiento=="COMPASS-ROUTING"):
+                    if(self.__algoritmoEncaminamiento in DIRIGIDOS):
                         new_package.destino=self.__encaminamiento.generaDestino(self.id,self.__main,neighborsTodos)
-                        nextStep = self.__encaminamiento.Compass_Routing(self.id,neighborsTodos,new_package.destino,self.__main)
+                        nextStep = self._pasoDirigido(self.id,neighborsTodos,new_package.destino,self.__main)
                         #print("soy",self.id,"genero el paquete",self.paquetesRegreso,"que va a dirigido a",new_package.destino,"en el tiempo",(event.time+1.0),"lo mando hacia",nextStep)
                         new_package.ruta.append(self.id)#agrego a la ruta del paquete mi id 
                     elif(self.__algoritmoEncaminamiento in ("RANDOM-WALK","RW-DEGREE","RW-INVERSE","RW-NODE2VEC")):
@@ -620,6 +621,12 @@ class ComplexNetwork(Model):
             self.enlacesDinamicos.append(enlace)
             self.enlacesDinamicosDict[enlace.idEnlace]=enlace
 
+    def _pasoDirigido(self,identificador,vecinos,destino,main):
+        """Siguiente salto de un paquete con destino, según el algoritmo de exploración."""
+        if self.__algoritmoEncaminamiento=="VORAZ":
+            return self.__encaminamiento.Greedy(identificador,vecinos,destino,main)
+        return self.__encaminamiento.Compass_Routing(identificador,vecinos,destino,main)
+
     def reiniciaPIF(self):
         self.visited=False
         self.father=-1
@@ -640,3 +647,7 @@ class ComplexNetwork(Model):
         self.neighborsPendientesEliminacion.clear()
         self.solicitudesPendientes.clear()
         self.__encaminamiento.clearShortestPathCache()
+
+
+
+

@@ -45,6 +45,7 @@ ABREVIATURAS = {
     "RW-INVERSE": "RWI",
     "RW-NODE2VEC": "N2V",
     "SHORTEST-PATH": "SP",
+    "VORAZ": "VZ"
 }
 
 

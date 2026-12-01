@@ -72,6 +72,17 @@ class Encaminamiento:
         #print("vecino seleccionado",w)
         return w 
 
+    def Greedy(self, identificador, vecinos, destino, main): #se deja identificador por compatibilidad con compass
+        if destino in vecinos:
+            return destino
+        distancias = [self.distancia(vecino, destino, main) for vecino in vecinos] #la distancia esta en redes.py en la esfera
+        minimo = min(distancias)
+        for vecino, d in zip(vecinos, distancias): 
+            if d <= minimo + TOLERANCIA_ANGULO:
+                w = vecino
+        return w
+    
+
     #---SHORTEST PATH (DIJKSTRA)----------------
 
     def shortestPath(self,grafo,fuente,destino):
