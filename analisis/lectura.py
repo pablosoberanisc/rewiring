@@ -111,12 +111,17 @@ class Corrida:
 
     def coordenadas(self):
         """{nodo: (x, y)} desde nodos.csv; para el formato anterior se calculan
-        como en el simulador (malla y anillo). None si no se conocen."""
+        como en el simulador (malla y anillo). None si no se conocen.
+        (x,y,z) en el caso de la esfera
+        """
         if self._coordenadas is None:
             archivo = self.carpeta / "nodos.csv"
             if archivo.exists():
                 with open(archivo, newline="", encoding="utf-8") as f:
-                    self._coordenadas = {int(r["nodo"]): (float(r["x"]), float(r["y"])) for r in csv.DictReader(f)}
+                    lector = csv.DictReader(f)
+                    ejes = [c for c in ("x", "y", "z") if c in lector.fieldnames]
+                    self._coordenadas = {int(r["nodo"]): tuple(float(r[e])for e in ejes) for r in lector}
+                    #self._coordenadas = {int(r["nodo"]): (float(r["x"]), float(r["y"]), float(r["z"])) for r in csv.DictReader(f)}
             else:
                 self._coordenadas = _coordenadas_anteriores(self.parametros, sorted(self.base.nodes()))
         return self._coordenadas
