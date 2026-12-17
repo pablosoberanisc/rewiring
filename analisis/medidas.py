@@ -86,6 +86,18 @@ def de_grados(G):
             "cv_grado": (k.std() / media) if media else 0.0,
             "gini_grado": gini(k)}
 
+MAX_HUBS_LISTA = 30   # con más nodos empatados no se lista cuáles son (p. ej. el ciclo 0)
+
+
+def hubs_maximos(G, limite=MAX_HUBS_LISTA):
+    """Nodos con el grado máximo de G. En un empate se conservan todos (no se elige el de
+    menor número). Devuelve {"n_hubs_max": cuántos son, "hubs_max": "a;b;c"}; si son más
+    de `limite`, "hubs_max" vale "muchos"."""
+    if G.number_of_nodes() == 0:
+        return {"n_hubs_max": 0, "hubs_max": ""}
+    gmax = max(d for _, d in G.degree())
+    hubs = sorted(v for v, d in G.degree() if d == gmax)
+    return {"n_hubs_max": len(hubs), "hubs_max": ";".join(str(v) for v in hubs) if len(hubs) <= limite else "muchos"}
 
 def asortatividad(G):
     k = grados(G)

@@ -33,6 +33,8 @@ COLUMNAS = ["ciclo", "nodos", "aristas", "agrupamiento", "aspl", "diametro", "co
             "frac_gigante", "asortatividad", "grado_medio", "grado_max", "cv_grado", "gini_grado", "ks_grado",
             "enlaces_dinamicos", "frac_cambio", "longitud_media", "mensajes", "mensajes_exploracion"]
 
+COLUMNAS_HUBS = ["n_hubs_max", "hubs_max"]
+
 TIPOS_EXPLORACION = ("PACKAGE", "ACK")
 
 
@@ -90,7 +92,8 @@ def analiza_corrida(carpeta, pares=2000, formato_anterior=False, semilla=0):
                 "frac_cambio": medidas.frac_cambio(actual, anterior_din) if anterior_din is not None else float("nan"),
                 "longitud_media": float(np.mean(longitudes)) if longitudes else float("nan"),
                 "mensajes": sum(m.values()) if m else None,
-                "mensajes_exploracion": sum(m.get(t, 0) for t in TIPOS_EXPLORACION) if m else None}
+                "mensajes_exploracion": sum(m.get(t, 0) for t in TIPOS_EXPLORACION) if m else None,
+                **medidas.hubs_maximos(G)}
         filas.append(fila)
         salida.append(e)
         anterior_G, anterior_din = G, actual
@@ -103,9 +106,9 @@ def analiza_corrida(carpeta, pares=2000, formato_anterior=False, semilla=0):
 
     with open(carpeta / "metricas_ciclo.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(COLUMNAS)
+        w.writerow(COLUMNAS + COLUMNAS_HUBS)
         for fila in filas:
-            w.writerow([_fmt(fila[k]) for k in COLUMNAS])
+            w.writerow([_fmt(fila[k]) for k in COLUMNAS + COLUMNAS_HUBS])
 
     if formato_anterior:
         with open(carpeta / f"datos-salida_{n}.txt", "w", encoding="utf-8") as f:
