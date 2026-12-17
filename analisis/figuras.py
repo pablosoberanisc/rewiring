@@ -45,8 +45,8 @@ def _entero_si_puede(v):
 def figuras_corrida(carpeta, escala=None):
     corrida = Corrida(carpeta)
     escala = escala or escala_automatica(corrida.nodos)
-    for c, G, _ in corrida.redes():
-        pass   # la red final es la última
+    redes = [(ck, Gk) for ck, Gk, _ in corrida.redes()]
+    c, G = redes[-1]   # la red final
     pos, geometria = _posiciones(corrida)
     es3d = len(next(iter(pos.values()))) == 3
     malla = corrida.parametros.get("red") == "malla"
@@ -103,17 +103,21 @@ def figuras_corrida(carpeta, escala=None):
         plt.savefig(carpeta / f"img_graph_test_{c}.png", dpi=200, bbox_inches="tight", pad_inches=0.1)
         plt.close(fig)
 
-    
-    # Distribución de grados
-    hist = nx.degree_histogram(G)
-    fig = plt.figure()
-    plt.plot(range(len(hist)), [h / corrida.nodos for h in hist])
-    plt.ylabel("Frecuencia")
-    plt.xlabel("Grado")
-    plt.title("Distribucion de grados")
-    plt.savefig(carpeta / f"distGradoshist_test_{c}.png", dpi=200)
-    plt.close(fig)
+    kmax = max(len(nx.degree_histogram(Gk)) for _, Gk in redes) - 1
+    fmax = max(h / corrida.nodos for _, Gk in redes for h in nx.degree_histogram(Gk))
 
+    # Distribución de grados de cada ciclo
+    for ck, Gk in redes:
+        hist = nx.degree_histogram(Gk)
+        fig = plt.figure()
+        plt.plot(range(len(hist)), [h / corrida.nodos for h in hist])
+        plt.xlim(0, kmax)
+        plt.ylim(0, fmax * 1.05)
+        plt.ylabel("Frecuencia")
+        plt.xlabel("Grado")
+        plt.title("Distribucion de grados")
+        plt.savefig(carpeta / f"distGradoshist_test_{ck}.png", dpi=200)
+        plt.close(fig)
     # GEXF con coordenadas
     H = nx.Graph()
     H.add_nodes_from(sorted(G.nodes()))
